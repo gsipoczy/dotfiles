@@ -1,0 +1,48 @@
+#!/usr/bin/env bash
+set -e
+
+echo "--- Checking project type in $(pwd) ---"
+
+# 1. Check for Rust project (Cargo.toml in root or one subfolder deep)
+if [ -f "Cargo.toml" ] || [ -n "$(find . -maxdepth 2 -name "Cargo.toml" 2>/dev/null)" ]; then
+    echo "--- Rust project detected: Installing Rust ---"
+    if ! command -v rustc &> /dev/null; then
+        curl --proto '=https' --tlsv1.2 -sSf https://rustup.rs | sh -s -- -y
+        source "$HOME/.cargo/env"
+    fi
+    for i in {1..15}; do
+      if command -v code &> /dev/null; then
+          code --install-extension rust-lang.rust-analyzer --force
+          break
+      fi
+      sleep 2
+    done
+else
+    echo "No Cargo.toml found, skipping Rust."
+fi
+
+# 2. Check for Python / Jupyter project
+if [ -f "requirements.txt" ] || [ -f "pyproject.toml" ] || [ -n "$(find . -maxdepth 2 \( -name "*.py" -o -name "*.ipynb" \) 2>/dev/null)" ]; then
+    echo "--- Python project detected: Setting up .venv & Jupyter ---"
+    if [ ! -d ".venv" ]; then
+        python3 -m venv .venv
+    fi
+
+    source .venv/bin/activate
+    pip install --upgrade pip
+    pip install ipykernel
+
+    if [ -f "requirements.txt" ]; then
+        echo "Installing requirements.txt..."
+        pip install -r requirements.txt
+    fi
+
+    if command -v code &> /dev/null; then
+        code --install-extension ms-python.python --force
+        code --install-extension ms-toolsai.jupyter --force
+    fi
+else
+    echo "No Python files found, skipping Python setup."
+fi
+
+echo "--- Smart Setup Complete! ---"
