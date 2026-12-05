@@ -55,4 +55,8 @@ else
     echo "No Python files found, skipping Python setup."
 fi
 
+# Fix iPadOS hardware keyboard focus in VS Code editor
+mkdir -p "$HOME/.vscode-remote/data/Machine"
+python3 -c 'import json, os; p=os.path.expanduser("~/.vscode-remote/data/Machine/settings.json"); d=json.load(open(p)) if os.path.exists(p) else {}; d["editor.editContext"]="off"; json.dump(d, open(p,"w"), indent=2)'
+
 echo "--- Smart Setup Complete! ---"
